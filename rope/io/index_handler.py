@@ -2,7 +2,7 @@ from typing import Any, Mapping
 
 from rope.definitions.rope_def import ROOT
 from rope.model.records import IndexEntry
-from rope.model.Module import Module, segmented_module
+from rope.model.Module import Module, segmented_motif3D
 from pathlib import Path
 
 
@@ -23,7 +23,7 @@ def build_IndexEntry(index_line: str) -> IndexEntry:
     if len(segments) == 1:
         type = Module
     else:
-        type = segmented_module
+        type = segmented_motif3D
     entry = IndexEntry(
         symbol= line_list[0],
         name=line_list[1],

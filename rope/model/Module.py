@@ -1,9 +1,8 @@
 from __future__ import annotations
 import numpy as np
 from pathlib import Path
-from rope.model.StructuralElement import StructuralElement
-from rope.definitions.rope_def import FOLDER,structural_markers
-from rope.utils.dim3_utils import get_sugar_cords
+from rope.definitions.rope_def import FOLDER
+from motiflib import StructuralElement, structural_markers
 from rope.model.range_dict import RangeDict
 
 
@@ -111,7 +110,7 @@ class Module(StructuralElement):
                             other_res_lines[-1].append(line)
                         if int(line[22:26]) == start_res_id:
                             start_res_coord[line[12:16].strip()] = (float(line[30:38]), float(line[38:46]), float(line[46:54]))
-            sugar_coord = get_sugar_cords(start_res_coord)
+            start_coord = get_sugar_cords(start_res_coord)
             last_coord = get_sugar_cords(other_res_coord[-1])
             other_res_coord_dict = other_res_coord.copy()
 
@@ -122,7 +121,7 @@ class Module(StructuralElement):
             print(f"File {self.file} not found. Please check the file path {FOLDER/self.file}.")
             raise
             return None, None, None, None,None,False
-        return sugar_coord, other_res_coord, other_res_lines, last_coord,other_res_coord_dict,True
+        return start_coord, other_res_coord, other_res_lines, last_coord,other_res_coord_dict,True
 
 
     def get_ligand_coords(
@@ -188,7 +187,7 @@ class Module(StructuralElement):
         return f"Module: {self.name}"
 
 
-class segmented_module(Module):
+class segmented_motif3D(Module):
     """Module with separately addressable structural segments and spacers.
 
     The spacer list must contain exactly one fewer entry than the segment
@@ -352,7 +351,7 @@ class segmented_module(Module):
             seq_index += 1
         return segment_sugar_coord, segment_other_res_coord_list, segment_other_res_lines, segment_last_coord,segment_other_res_coord_dict
     
-    def _copy_state_segments_variants(self, variant: segmented_module) -> None:
+    def _copy_state_segments_variants(self, variant: segmented_motif3D) -> None:
         self.segments = variant.segments
         self.spacer = variant.spacer
         self.segment_start_cord = variant.segment_start_cord
@@ -390,7 +389,7 @@ class segmented_module(Module):
     
 
     
-class inv_segmented_module(segmented_module):
+class inv_segmented_module(segmented_motif3D):
     """Segmented module whose parsed structural segments are ordered in reverse."""
 
     def __init__(
