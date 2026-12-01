@@ -2,11 +2,11 @@ from pathlib import Path
 from typing import Any
 
 from rope.io.toml_io import load_toml
-from rope.model.Module import Module, segmented_module
+from rope.model.Module import Module, segmented_motif3D
 from rope.definitions.rope_def import ROOT
 
 
-def load_module(path: str | Path, wanted_variant: str) -> Module | segmented_module:
+def load_module(path: str | Path, wanted_variant: str) -> Module | segmented_motif3D:
     """Load a module definition and its requested variant from the RNA library.
 
     Relative ``path`` values are resolved under the library's module directory.
@@ -42,7 +42,7 @@ def load_module(path: str | Path, wanted_variant: str) -> Module | segmented_mod
     elif module_type == "segmented":
         sequence = module.get("segments",[])
         spacer = module.get("spacer",[])
-        mod = segmented_module(name,file,symbol,sequence,spacer,priority,ligand)
+        mod = segmented_motif3D(name,file,symbol,sequence,spacer,priority,ligand)
     else:
         raise TypeError("No valid type for module is given")
     return mod

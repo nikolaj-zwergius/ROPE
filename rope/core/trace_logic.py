@@ -3,6 +3,7 @@ import rope.model.direction as di
 from rope.core.grid_mapping import get_backbone_start, generate_np_pattern, check_round
 from numpy import ndarray
 from pathlib import Path
+from motiflib import structural_markers
 
 
 def base_pair_id(
@@ -102,7 +103,7 @@ def trace_backbone(
             case _:
         
                 pass
-        if crossover and next_base_name in rd.structural_markers:
+        if crossover and next_base_name in structural_markers:
             seq+=next_base_name
             base_pair+=next_base_name
         if next_base_name in rd.NUCLEOTIDE_CHARS:

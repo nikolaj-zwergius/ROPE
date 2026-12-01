@@ -1,10 +1,9 @@
 from rope.core.grid_mapping import generate_np_pattern, map_structure
 #from rope.definitions.modules import module_libary, Helix, base
 from rope.core.trace_logic import trace_backbone
-from rope.definitions.rope_def import one_letter_code, structural_markers
-from rope.model.Module import segmented_module
+from rope.definitions.rope_def import one_letter_code
+from motiflib import structural_markers, segmented_motif3D, IndexEntry
 from rope.model.range_dict import RangeDict
-from rope.model.records import IndexEntry
 from numpy import ndarray
 from copy import deepcopy
 
@@ -77,7 +76,7 @@ def module_mapper(
                             covered[range(seq_index, seq_index + len(module.sequence))] = module.symbol
                     continue
                 covered[range(seq_index, seq_index + len(module.sequence))] = module.symbol
-            elif module.type == segmented_module: #segment detection
+            elif module.type == segmented_motif3D: #segment detection
                 segment_copy = deepcopy(module.segments)
                 segment_copy.sort()
                 
