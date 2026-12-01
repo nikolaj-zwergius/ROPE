@@ -1,24 +1,24 @@
 from io import TextIOWrapper
 from numpy import ndarray, floating
 from rope.utils.dim3_utils import umeyama
-from rope.model.Module import get_sugar_cords, Module, segmented_module, inv_segmented_module
+from motiflib import Motif3D, segmented_motif3D, inv_segmented_motif3D, MotifCache
 from rope.definitions.nucleotide import nucleotide_library
 from rope.core.trace_logic import trace_backbone
 from rope.core.grid_mapping import generate_np_pattern, map_structure
 from rope.core.module_mapper import module_mapper
 from rope.io.pdb_io import output_pdb, output_ligand_pdb, get_remarks
-from rope.model.ModuleCache import ModuleCache
+
 from rope.model.records import BuildState, IndexEntry
 
 
 def align_base_to_backbone(
     buildstate: BuildState,
-    coord_dict: list[dict[str, tuple[float, float, float]]],
+    sugar_coords,
     res_index: int,
     alignment_variable: tuple[floating, ndarray, ndarray],
 ) -> None:
     c,R,t=alignment_variable
-    sugar_residue = get_sugar_cords(coord_dict[res_index])
+    sugar_residue = sugar_coords
     aligned_sugar = sugar_residue.dot(c*R)+t
     current_res =buildstate.seq[buildstate.seq_index]
     c2,R2,t2 = umeyama(nucleotide_library[current_res].start_cord,aligned_sugar)
@@ -31,7 +31,7 @@ def align_base_to_backbone(
 
 def ligand_addition(
     alignment_variable: tuple[floating, ndarray, ndarray],
-    mod: Module,
+    mod: Motif3D|segmented_motif3D,
     ligand_stack: list[tuple[ndarray, list[str]]],
 ) -> list[tuple[ndarray, list[str]]]:
     c,R,t = alignment_variable
@@ -55,19 +55,19 @@ def ligand_printer(
 def length_test(
     Structure: list[str],
     seq: str,
-    cache: ModuleCache,
+    cache: MotifCache,
     ligands: dict[str, str] | None,
 ) -> None:
     Structure_len = 1
     try:
         for i in range(1,len(Structure)):
             if Structure[i][0].isnumeric():
-                Structure_len += len(cache.get_module(Structure[i][1:],ligands).segments[int(Structure[i][0])])
+                Structure_len += len(cache.get_motif(Structure[i][1:],ligands).segments[int(Structure[i][0])])
                 continue
             if Structure[i][0] == "i":
-                Structure_len += len(cache.get_module(Structure[i][2:],ligands).segments[int(Structure[i][1])])
+                Structure_len += len(cache.get_motif(Structure[i][2:],ligands).segments[int(Structure[i][1])])
                 continue
-            Structure_len += cache.get_module(Structure[i],ligands).len
+            Structure_len += cache.get_motif(Structure[i],ligands).len
         assert Structure_len == len(seq)
     except AssertionError:
         print("Error: The length of the structure and sequence must be the same.")
@@ -87,27 +87,27 @@ def build_start(buildstate: BuildState) -> None:
 
 def build_non_seq_module(
     buildstate: BuildState,
-    mod: Module,
+    mod: Motif3D|segmented_motif3D|inv_segmented_motif3D,
     align_var: tuple[floating, ndarray, ndarray],
 ) -> None:
     for res_index,residue in enumerate(mod.build_cords):
-        align_base_to_backbone(buildstate,mod.coord_dict,res_index,align_var)
+        align_base_to_backbone(buildstate,mod.get_sugar_cords(res_index),res_index,align_var)
         #print(seq_index,seq[seq_index],residue_count)
         buildstate.residue_count += 1
         buildstate.seq_index += 1
 
 def build_seq_module(
     buildstate: BuildState,
-    mod: Module,
+    mod: Motif3D|segmented_motif3D|inv_segmented_motif3D,
     align_value: tuple[floating, ndarray, ndarray],
 ) -> None:
     c,R,t = align_value
     assert type(mod.sequence) is str
     for res_index,residue in enumerate(mod.build_cords):
-        aligned_sugar = get_sugar_cords(mod.coord_dict[res_index]).dot(c*R)+t
+        aligned_sugar = mod.get_sugar_cords(res_index).dot(c*R)+t
         align_residue = residue.dot(c*R)+t
         if mod.sequence[res_index] == "N":
-            align_base_to_backbone(buildstate,mod.coord_dict,res_index,(c,R,t))
+            align_base_to_backbone(buildstate,mod.get_sugar_cords(res_index),res_index,(c,R,t))
         else:
             for line_index,line in enumerate(mod.build_lines[res_index]):
                 output_pdb(line,line_index,align_residue,buildstate)
@@ -123,7 +123,7 @@ def build_seq_module(
 def RNAbuild(
     file: str,
     output: str,
-    cache: ModuleCache,
+    cache: MotifCache,
     index_library: dict[str, IndexEntry],
     ligands: dict[str, str] | None = None,
 ) -> None:
@@ -148,8 +148,8 @@ def RNAbuild(
     mapping = map_structure(base_pairs)
     Structure:list = module_mapper(pattern,index_library)
 
-    mod:Module|segmented_module|inv_segmented_module    
-    Helix = cache.get_module("H2",ligands)
+    mod:Motif3D|segmented_motif3D|inv_segmented_motif3D    
+    Helix = cache.get_motif("H2",ligands)
     ligand_stack = []
     segment_stack={}
     with open(output, "w") as f:
@@ -169,10 +169,10 @@ def RNAbuild(
 
             elif Structure[i][0].isnumeric() or Structure[i][0]=="i":
                 if Structure[i][0].isnumeric():
-                    mod = cache.get_module(Structure[i][1:],ligands)
+                    mod = cache.get_motif(Structure[i][1:],ligands)
                     offset = 0
                 else:
-                    mod = cache.get_module(Structure[i][2:],ligands).inverted()
+                    mod = cache.get_motif(Structure[i][2:],ligands).inverted()
                     offset = 1
                 
                 seg_index = int(Structure[i][0+offset])
@@ -187,7 +187,7 @@ def RNAbuild(
 
 
 
-                assert type(mod) == inv_segmented_module or type(mod) == segmented_module
+                assert type(mod) == inv_segmented_motif3D or type(mod) == segmented_motif3D
                 mod.change_elements(seg_index)
                 c,R,t = umeyama(mod.start_cord,last)
                 build_seq_module(buildstate,mod,(c,R,t))
@@ -202,12 +202,12 @@ def RNAbuild(
                     if mod.ligand:
                         ligand_stack = ligand_addition((c,R,t),mod,ligand_stack)
             elif Structure[i] == Helix.symbol:
-                mod = cache.get_module(Structure[i],ligands)
+                mod = cache.get_motif(Structure[i],ligands)
                 last = buildstate.build[mapping[buildstate.residue_count-1]]
                 c,R,t = umeyama(mod.start_cord,last)
                 build_non_seq_module(buildstate,mod,(c,R,t))
             else:
-                mod = cache.get_module(Structure[i],ligands)
+                mod = cache.get_motif(Structure[i],ligands)
                 c,R,t = umeyama(mod.start_cord,buildstate.last_build)
                 if not mod.nonstandard:
                     build_seq_module(buildstate,mod,(c,R,t))
