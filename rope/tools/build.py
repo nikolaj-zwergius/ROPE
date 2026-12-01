@@ -2,9 +2,7 @@ import os
 import argparse
 from rope.core.Build_logic import RNAbuild
 from rope.utils.cli_helper import WideFormatter
-from motiflib import MotifCache
-from rope.model.records import IndexEntry
-from rope.io.index_handler import load_index, load_variant_index
+from motiflib import MotifCache, load_index, load_variant_index, IndexEntry
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
