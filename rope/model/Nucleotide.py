@@ -1,7 +1,6 @@
 from __future__ import annotations
 import numpy as np
 from pathlib import Path
-from rope.model.StructuralElement import StructuralElement
 from motiflib import StructuralElement
 
 

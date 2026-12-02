@@ -92,6 +92,4 @@ flips =[((0),{"╰":"╭","╭":"╰","╯":"╮","╮":"╯","/":chr(92),chr(92
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
-
-FOLDER = ROOT/"data"/"RNA_lib"/"modules"
-NT_FOLDER = ROOT/"data"/"RNA_lib"/"nucleotides"
+NT_FOLDER = ROOT/"data"/"nucleotides"

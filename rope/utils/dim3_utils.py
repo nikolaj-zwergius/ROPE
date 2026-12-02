@@ -1,7 +1,5 @@
 import numpy as np
 from numpy import ndarray
-from motiflib import SUGAR_ATOMS
-from typing import Mapping
 
 
 def umeyama(P: ndarray, Q: ndarray) -> tuple[np.floating, ndarray, ndarray]:
