@@ -1,5 +1,3 @@
-
-from rope.core.trace_logic import generate_np_pattern,trace_backbone
 from rope.utils.dim3_utils import umeyama
 from rope.core.Build_logic import RNAbuild
 

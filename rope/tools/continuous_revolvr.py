@@ -4,10 +4,7 @@ from pathlib import Path
 import os
 import concurrent.futures
 import rope.core.revolvr as revolvr
-import rope.core.trace_logic as trace_logic
-from rope.core.analysis_logic import trace_analysis_out
-from rope.definitions.rope_def import VALID_BASES
-import rope.core.grid_mapping as tu
+from rnaio import VALID_BASES, trace_analysis_out, generate_np_pattern, trace_seq_into_backbone, trace_backbone
 from rope.io.structure_printers import save_revolver_output
 import argparse
 from rope.utils.cli_helper import WideFormatter
@@ -72,8 +69,8 @@ def _run_dragon_task(task: tuple[str, int, str, float, float]) -> None:
     output_dir = Path(output_root) / input_path.stem / Path(f"run_{run_index}")
     ed = float("inf")
     output_dir.mkdir(parents=True, exist_ok=True)
-    grid = tu.generate_np_pattern(file_path)
-    seq,_,_,_ = trace_logic.trace_backbone(grid,header=False)
+    grid = generate_np_pattern(file_path)
+    seq,_,_,_ = trace_backbone(grid,header=False)
     one_run = False
     if set(seq) ==  set(VALID_BASES) and "N" not in set(seq):
         one_run = True
@@ -81,13 +78,13 @@ def _run_dragon_task(task: tuple[str, int, str, float, float]) -> None:
     time_since_start = 0
     while ed > target_ed and (timer >= time_since_start or  timer == 0):
         seq, struc, mfe, feq, ed, problem,init_seq = revolvr.revolver(str(input_path))
-        new_pattern = trace_logic.trace_seq_into_backbone(seq, str(input_path))
+        new_pattern = trace_seq_into_backbone(seq, str(input_path))
         analysis_values = trace_analysis_out(None, None, out=False, input_grid=new_pattern)
         if len(os.listdir(output_dir)) == 0:
-            save_revolver_output(output_dir, run_index, str(input_path), seq, struc, mfe, feq, ed, problem,init_seq,analysis_values)
+            save_revolver_output(output_dir, run_index, str(input_path), seq, struc, mfe, float(feq), ed, problem,init_seq,analysis_values)
             continue
         if ed < float(os.listdir(output_dir)[0][:3]):
-            save_revolver_output(output_dir, run_index, str(input_path), seq, struc, mfe, feq, ed, problem,init_seq,analysis_values)
+            save_revolver_output(output_dir, run_index, str(input_path), seq, struc, mfe, float(feq), ed, problem,init_seq,analysis_values)
         if one_run:
             return
         time_since_start = time.time() - start

@@ -1,7 +1,4 @@
-from rope.core.grid_mapping import generate_np_pattern, map_structure
-#from rope.definitions.modules import module_libary, Helix, base
-from rope.core.trace_logic import trace_backbone
-from rope.definitions.rope_def import one_letter_code
+from rnaio import one_letter_code,trace_backbone,generate_np_pattern ,map_structure
 from motiflib import structural_markers, segmented_motif3D, IndexEntry
 from rope.model.range_dict import RangeDict
 from numpy import ndarray

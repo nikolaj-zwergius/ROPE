@@ -3,8 +3,7 @@ from numpy import ndarray, floating
 from rope.utils.dim3_utils import umeyama
 from motiflib import Motif3D, segmented_motif3D, inv_segmented_motif3D, MotifCache,IndexEntry
 from rope.definitions.nucleotide import nucleotide_library
-from rope.core.trace_logic import trace_backbone
-from rope.core.grid_mapping import generate_np_pattern, map_structure
+from rnaio import generate_np_pattern, trace_backbone, map_structure
 from rope.core.module_mapper import module_mapper
 from rope.io.pdb_io import output_pdb, output_ligand_pdb, get_remarks
 

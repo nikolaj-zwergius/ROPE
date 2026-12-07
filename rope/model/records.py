@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Any
 from numpy import ndarray
 from io import TextIOWrapper
 

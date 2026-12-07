@@ -1,6 +1,6 @@
 
 import sys
-from rope.io.structure_printers import flip_pattern
+from rnaio import flip_pattern
 from rope.utils.cli_helper import WideFormatter
 import argparse
 

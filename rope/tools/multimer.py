@@ -4,13 +4,10 @@ import concurrent.futures
 from pathlib import Path
 from rope.utils.cli_helper import WideFormatter
 import sys
-from rope.core.grid_mapping import generate_np_pattern
 from rope.utils.temp_files import cleanup_temp_files, make_temp_files
-from rope.core.trace_logic import trace_seq_into_backbone, trace_backbone
-from rope.io.blueprint_reader import parse_header
 from rope.core.revolvr import revolver,KLHandler, compute_ED, dir_mutate_mask_gen
 from rope.io.structure_printers import save_multimer_output
-from rope.core.analysis_logic import trace_analysis_out
+from rnaio import trace_analysis_out,parse_header,trace_seq_into_backbone,trace_backbone,generate_np_pattern
 from rope.utils.kl_sample_gen import load_compatibility_file, generate_kl_sample
 from rope.definitions.rope_def import kl_meta_list
 import RNA
