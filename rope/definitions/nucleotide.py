@@ -6,13 +6,13 @@ configuration when this module is imported; it is not sampled again per use.
 """
 
 from rope.model.Nucleotide import Nucleotide
-from rope.definitions.rope_def import NT_FOLDER
 from random import choices
+from motiflib import NT_PATH
 ### Nucleotides
-A=Nucleotide(name = 'A', file = NT_FOLDER/'A.pdb', symbol = 'A')
-C=Nucleotide(name = 'C', file = NT_FOLDER/'C.pdb', symbol = 'C')
-G=Nucleotide(name = 'G', file = NT_FOLDER/'G.pdb', symbol = 'G')
-U=Nucleotide(name = 'U', file = NT_FOLDER/'U.pdb', symbol = 'U')
+A=Nucleotide(name = 'A', file = NT_PATH/'A.pdb', symbol = 'A')
+C=Nucleotide(name = 'C', file = NT_PATH/'C.pdb', symbol = 'C')
+G=Nucleotide(name = 'G', file = NT_PATH/'G.pdb', symbol = 'G')
+U=Nucleotide(name = 'U', file = NT_PATH/'U.pdb', symbol = 'U')
 
 nucleotide_library:dict[str,Nucleotide] = {
                     A.symbol:A,
