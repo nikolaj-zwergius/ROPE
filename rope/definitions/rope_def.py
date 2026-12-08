@@ -20,29 +20,9 @@ kl_meta_list = {"A":"1",
                 
                 }
 
-one_letter_code = {"A":{"A"},
-                   "C":{"C"},
-                   "G":{"G"},
-                   "U":{"U"},
-                   "T":{"U"},
-                   "W":{"U","A"},
-                   "S":{"C","G"},
-                   "K":{"U","G"},
-                   "N":{"C","G","U","A"},
-                   "Y":{"C","U"},
-                   "R":{"G","A"},
-                   "M":{"A","C"},
-                   "V":{"A","C","G"},
-                   "H":{"A","C","U"},
-                   "D":{"A","G","U"},
-                   "B":{"C","G","U"},}
+
 k_table = {"G":"U","U":"G"}
-base_pairs_table = {"A":"U","U":"A","G":"CU","C":"G","N":"NGUCA","S":"SGC","W":"WAU","K":"KGU","Y":"YCU","R":"RGA","M":"MAC","V":"VAGC","H":"HACU","D":"DAGU","B":"BCGU"}
 
-VALID_BASES = ("A","C","G","U")
-NUCLEOTIDE_CHARS = set(one_letter_code.keys())
-
-structural_markers = ["^","#","¤","%","£"]
 
 mutation_rate = {   "A":(100,0,0,0),
                     "C":(0,100,0,0),
@@ -69,30 +49,8 @@ change_base= {
 
 }
 
-restriction_motifs = [
-        "GGUCUC",
-        "GAGACC",
-        "GAAGAC",
-        "GUCUUC",
-        "CGUCUC",
-        "GAGACG",
-        "GCUCUUC",
-        "GAAGAGC",
-        "AUCUGUU",
-    ]
-
-
-direction_markers = ["╭","╰","╮","╯",chr(92),"/", "-","─","|"]
-flips =[((0),{"╰":"╭","╭":"╰","╯":"╮","╮":"╯","/":chr(92),chr(92):"/"},"Flipped file:"),
-        ((1),{"╯":"╭","╮":"╰","╭":"╯","╰":"╮"},"Reversed file:"),
-        ((0,1),{"╰":"╭","╭":"╰","╯":"╮","╮":"╯","/":chr(92),chr(92):"/"},"Reversed and Flipped file:")]
-
-SUGAR_ATOMS = ['C3\'', 'C4\'', 'C5\'', 'O4\'',"P"]
-
 
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
-
-FOLDER = ROOT/"data"/"RNA_lib"/"modules"
-NT_FOLDER = ROOT/"data"/"RNA_lib"/"nucleotides"
+NT_FOLDER = ROOT/"data"/"nucleotides"

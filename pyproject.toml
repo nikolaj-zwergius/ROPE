@@ -11,7 +11,9 @@ authors = [
 
 dependencies = [
     "numpy>=2.1.0",
-    "viennarna>=2.7.2"
+    "viennarna>=2.7.2",
+    "rnaio @ git+https://github.com/nikolaj-zwergius/RNAIO.git@main",
+    "motiflib @ git+https://github.com/nikolaj-zwergius/MotifLib.git@main",
 ]
 
 

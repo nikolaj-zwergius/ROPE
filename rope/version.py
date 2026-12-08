@@ -1,8 +1,7 @@
 
 from pathlib import Path
-try: import tomllib
-except ImportError:
-    import tomli as tomllib
+import tomllib
+
 
 
 def get_version() -> str:

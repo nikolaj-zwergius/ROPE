@@ -2,9 +2,7 @@ import os
 import argparse
 from rope.core.Build_logic import RNAbuild
 from rope.utils.cli_helper import WideFormatter
-from rope.model.ModuleCache import ModuleCache
-from rope.model.records import IndexEntry
-from rope.io.index_handler import load_index, load_variant_index
+from motiflib import MotifCache, load_index, load_variant_index, IndexEntry
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -94,7 +92,7 @@ def main() -> None:
     wd = os.getcwd()
     folder = f"{wd}/RNAbuild"
     index_library = load_index()
-    module_cache = ModuleCache(index_library)
+    motif_cache = MotifCache(index_library)
     ligand_print(args,index_library)
     ligands = {}
     ligands = ligand_switcher(args)
@@ -110,7 +108,7 @@ def main() -> None:
                 if file == "flip.txt" or file == "target.txt":
                     continue
                 try:
-                    RNAbuild(file,f"{folder}/{file.split('.')[0]}.pdb",module_cache,index_library,ligands)
+                    RNAbuild(file,f"{folder}/{file.split('.')[0]}.pdb",motif_cache,index_library,ligands)
                 except ValueError as e:
                     print(f"Error building {file}: {e}")
                     raise SystemExit(1)
@@ -121,7 +119,7 @@ def main() -> None:
                 print(f"Expected a .txt file, but got: {file}")
                 continue
             if file in os.listdir():
-                RNAbuild(file,f"{folder}/{file.split('.')[0]}.pdb",module_cache,index_library,ligands)
+                RNAbuild(file,f"{folder}/{file.split('.')[0]}.pdb",motif_cache,index_library,ligands)
             else:
                 print(f"File {file} was not found in the current folder.")
 

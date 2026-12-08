@@ -3,8 +3,7 @@ import os
 from pathlib import Path
 import concurrent.futures
 import rope.core.revolvr as revolvr
-import rope.core.trace_logic as trace_logic
-from rope.core.analysis_logic import trace_analysis_out
+from rnaio import trace_analysis_out, trace_seq_into_backbone
 from rope.io.structure_printers import save_revolver_output
 from rope.utils.cli_helper import WideFormatter
 import argparse
@@ -48,7 +47,7 @@ def _run_revolver_task(task: tuple[str, int, str]) -> None:
     output_dir = Path(output_root) / input_path.stem
 
     seq, struc, mfe, feq, ed, problem,init_seq = revolvr.revolver(str(input_path))
-    new_pattern = trace_logic.trace_seq_into_backbone(seq, str(input_path))
+    new_pattern = trace_seq_into_backbone(seq, str(input_path))
     analysis_values = trace_analysis_out(None, None, out=False, input_grid=new_pattern)
     assert analysis_values is not None
     save_revolver_output(output_dir, run_index, str(input_path), seq, struc, mfe, feq, ed, problem,init_seq,analysis_values)

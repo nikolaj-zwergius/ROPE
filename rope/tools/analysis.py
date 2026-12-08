@@ -1,6 +1,6 @@
 ﻿import sys
 import os
-from rope.core.analysis_logic import trace_analysis_out
+from rnaio import trace_analysis_out
 import argparse
 from rope.utils.cli_helper import WideFormatter
 

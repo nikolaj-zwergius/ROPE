@@ -4,7 +4,7 @@ from typing import Mapping
 
 from numpy import ndarray
 from rope.version import get_version
-from rope.io.blueprint_reader import parse_header
+from rnaio import parse_header
 from rope.model.records import BuildState
 
 
