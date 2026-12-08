@@ -23,7 +23,6 @@ The main commands available after installation are:
 - `rope-analyse` — analyze a blueprint
 - `rope-dragon` — continuous optimization workflow
 - `rope-flip` — flip blueprint orientation
-- `rope-library` — library helper workflow
 
 Compatibility names are also kept available for convenience:
 
