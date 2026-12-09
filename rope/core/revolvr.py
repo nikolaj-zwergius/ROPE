@@ -1,6 +1,7 @@
 import os
-import rope.definitions.rope_def as rd
-from rnaio import generate_np_pattern, one_letter_code, base_pairs_table, VALID_BASES, map_structure,trace_backbone,count_repeats
+from rope.definitions.rope_def import k_table, mutation_rate, change_base, kl_meta_list
+
+from rnaio import generate_np_pattern, base_pairs_table,trace_backbone, one_letter_code, VALID_BASES, count_repeats, map_structure
 import getopt,sys
 import RNA
 import random
@@ -73,10 +74,10 @@ def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
     seq = ""
     for i in range(len(init_seq)):
         if init_struc[i] in ["("]:
-            new_base=mutate(rd.mutation_rate[init_seq[i]])
+            new_base=mutate(mutation_rate[init_seq[i]])
             seq += new_base
             if init_seq[i] == "K":
-                stack.append(rd.k_table[new_base])
+                stack.append(k_table[new_base])
             else:
                 stack.append(base_pairs_table[new_base])
         elif init_struc[i] in [")"]:
@@ -84,13 +85,13 @@ def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
             if test_base in one_letter_code[init_seq[i]]:
                 seq += test_base
             else:
-                new_base=mutate(rd.mutation_rate[init_seq[i]])
+                new_base=mutate(mutation_rate[init_seq[i]])
                 seq += new_base
         elif init_struc[i] in ["["]:
-            new_base=mutate(rd.mutation_rate[init_seq[i]])
+            new_base=mutate(mutation_rate[init_seq[i]])
             seq += new_base
             if init_seq[i] == "K":
-                stack1.append(rd.k_table[new_base])
+                stack1.append(k_table[new_base])
             else:
                 stack1.append(base_pairs_table[new_base])
         elif init_struc[i] in ["]"]:
@@ -98,16 +99,16 @@ def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
             if test_base in one_letter_code[init_seq[i]]:
                 seq += test_base
             else:
-                new_base=mutate(rd.mutation_rate[init_seq[i]])
+                new_base=mutate(mutation_rate[init_seq[i]])
                 seq += new_base
         elif init_struc[i] in ["{"]:
             if init_seq[i] == "N":
                 new_base=mutate((0,50,50,0))
             else:
-                new_base=mutate(rd.mutation_rate[init_seq[i]])
+                new_base=mutate(mutation_rate[init_seq[i]])
             seq += new_base
             if init_seq[i] == "K":
-                stack1.append(rd.k_table[new_base])
+                stack1.append(k_table[new_base])
             else:
                 stack1.append(base_pairs_table[new_base])
         elif init_struc[i] in ["}"]:
@@ -115,10 +116,10 @@ def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
             if test_base in one_letter_code[init_seq[i]]:
                 seq += test_base
             else:
-                new_base=mutate(rd.mutation_rate[init_seq[i]])
+                new_base=mutate(mutation_rate[init_seq[i]])
                 seq += new_base
         else:
-            new_base=mutate(rd.mutation_rate[init_seq[i]])
+            new_base=mutate(mutation_rate[init_seq[i]])
             seq += new_base
     clean_struc=init_struc.replace("[",".").replace("{",".").replace("}",".").replace("]",".")
     return name,init_seq,init_struc,seq,clean_struc,kl_meta
@@ -168,7 +169,7 @@ def mutator(
                 else:
                     new_seq[i]=seq[i]
                 if init_seq[i] == "K" or init_seq[bp_map[i]]=="K":
-                    new_seq[bp_map[i]] = random.choice(rd.k_table[new_seq[i]])
+                    new_seq[bp_map[i]] = random.choice(k_table[new_seq[i]])
                 else:
                     new_seq[bp_map[i]] = random.choice(base_pairs_table[new_seq[i]])
             elif mutate_mask[i] == "X" and clean_struc[i] == ".":
@@ -349,7 +350,7 @@ def mutation_matrix_ps(
         if init_seq[i] in VALID_BASES:
             continue
         if ps_matrix[i] in ["S","W","X","D"]:
-            mutate_matrix[i] = mutate(rd.mutation_rate[init_seq[i]])
+            mutate_matrix[i] = mutate(mutation_rate[init_seq[i]])
             if i in bp_map:
                 if init_seq[bp_map[i]] == "N":
                     pass
@@ -361,22 +362,22 @@ def mutation_matrix_ps(
             match ps_matrix[i]:
                 case "G":
                     if ps <= rad_level:
-                        mutate_matrix[i] = mutate(rd.change_base["G"])
-                    mutate_matrix[i] = random.choice([mutate(rd.change_base["G"]),"-"])
+                        mutate_matrix[i] = mutate(change_base["G"])
+                    mutate_matrix[i] = random.choice([mutate(change_base["G"]),"-"])
                 case "U":
                     if ps <= rad_level:
-                        mutate_matrix[i] = mutate(rd.change_base["U"])
-                    mutate_matrix[i] = random.choice([mutate(rd.change_base["U"]),"-"])
+                        mutate_matrix[i] = mutate(change_base["U"])
+                    mutate_matrix[i] = random.choice([mutate(change_base["U"]),"-"])
                 case "C":
                     if ps <= rad_level:
-                        mutate_matrix[i] = mutate(rd.change_base["C"])
-                    mutate_matrix[i] = random.choice([mutate(rd.change_base["C"]),"-"])
+                        mutate_matrix[i] = mutate(change_base["C"])
+                    mutate_matrix[i] = random.choice([mutate(change_base["C"]),"-"])
                 case "A":
                     if ps <= rad_level:
-                        mutate_matrix[i] = mutate(rd.change_base["A"])
-                    mutate_matrix[i] = random.choice([mutate(rd.change_base["A"]),"-"])
+                        mutate_matrix[i] = mutate(change_base["A"])
+                    mutate_matrix[i] = random.choice([mutate(change_base["A"]),"-"])
             try:
-                #print(mutate_matrix[i],rd.base_pairs_table[bp_map[i]])
+                #print(mutate_matrix[i],base_pairs_table[bp_map[i]])
                 if mutate_matrix[i] not in base_pairs_table[init_seq[bp_map[i]]]:
                             mutate_matrix[i] = "-"
             except:
@@ -670,6 +671,9 @@ def kl_mutator(
     kl_found = False
     kl_start = float("inf")
     for i in range(len(init_struc)):
+        if set(seq[i:i+6]).issubset(set("ACGU")) == True:
+            #print(seq[i:i+6])
+            pass
         if init_struc[i] == "[" and kl_found == False:
             kl_start = i
             stack.append((i,i+6))
@@ -713,15 +717,15 @@ def kl_mutator(
                 kl_used.append(kl[2])
             used_meta = []
             for i in meta_kls:
-                if rd.kl_meta_list[i] in used_meta:
+                if kl_meta_list[i] in used_meta:
                     continue
                 kl = random.choice(kls)
                 string_list[meta_kls[i][0]:meta_kls[i][1]] = kl[1][1:-1]
                 used_meta.append(i)
                 kl_used.append(kl[1])
                 try:
-                    if rd.kl_meta_list[i] not in used_meta:
-                        string_list[meta_kls[rd.kl_meta_list[i]][0]:meta_kls[rd.kl_meta_list[i]][1]] = kl[2][1:-1]
+                    if kl_meta_list[i] not in used_meta:
+                        string_list[meta_kls[kl_meta_list[i]][0]:meta_kls[kl_meta_list[i]][1]] = kl[2][1:-1]
                         kl_used.append(kl[2])
                 except KeyError:
                     pass
@@ -796,7 +800,7 @@ def revolver(
     print("Setup done")
     bp_map = map_structure(clean_struc) 
     #print(init_seq)
-    if set(init_seq) == VALID_BASES:
+    if set(init_seq) == set(VALID_BASES):
         mfe,feq,ed =compute_ED(seq)
         problem=dir_mutate_mask_gen(clean_struc,clean_struc,seq)
         return seq, clean_struc,mfe,feq,ed,problem,init_seq
