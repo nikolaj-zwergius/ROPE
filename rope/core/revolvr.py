@@ -672,8 +672,7 @@ def kl_mutator(
     kl_start = float("inf")
     for i in range(len(init_struc)):
         if set(seq[i:i+6]).issubset(set("ACGU")) == True:
-            #print(seq[i:i+6])
-            pass
+            continue
         if init_struc[i] == "[" and kl_found == False:
             kl_start = i
             stack.append((i,i+6))
