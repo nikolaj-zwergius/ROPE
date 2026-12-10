@@ -693,10 +693,10 @@ def kl_mutator(
             kl_found = False
 
     string_list = list(seq)
-    try:
-        assert len(kl_meta) == len(meta_stack)
-    except AssertionError:
-        print("The number of free kissing loops are not equal to the number of free kissing loops defined by @ in blueprint")
+    if len(kl_meta) != len(meta_stack):
+        raise ValueError(
+        f"Expected {len(meta_stack)} free kissing loops from the blueprint " +
+        f"but received {len(kl_meta)} metadata entries.")
     meta_kls = dict(zip(kl_meta,meta_stack))
     ps = 1
     di = 1
