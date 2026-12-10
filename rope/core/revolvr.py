@@ -639,32 +639,8 @@ def GC_optimize(
             break
 
     return seq, struc, mask,ps
-    return seq, struc, mask,ps
-def kl_mutator(
-    clean_struc: str,
-    init_struc: str,
-    seq: str,
-    init_seq: str,
-    mask: list[str],
-    ps: int,
-) -> tuple[str, str]:
-    """Try kissing-loop sequence replacements from the loaded KL library.
 
-    Kissing-loop regions are identified from bracket/metadata spans and
-    candidate loops are rejected when adjacent duplex energies exceed
-    ``KL_OFF``. Uses module-level loop data, metadata, fold cache, and random
-    state; returns the selected sequence and its ViennaRNA fold.
-
-    Args:
-        clean_struc: Target structure for penalty evaluation.
-        init_struc: Original structure locating KL spans.
-        seq: Sequence whose KL segments are being replaced.
-        init_seq: Original sequence (retained for the handler interface).
-        mask: Mutation mask (retained for the handler interface).
-        ps: Current penalty score (retained for the handler interface).
-    Returns:
-        Candidate sequence and its predicted structure.
-    """
+def kl_finder(init_struc: str, seq: str, kl_meta: str) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
     stack = []
     meta_stack = []
     kl_id = []
@@ -692,11 +668,42 @@ def kl_mutator(
         elif i == kl_start+6:
             kl_found = False
 
-    string_list = list(seq)
+    
     if len(kl_meta) != len(meta_stack):
         raise ValueError(
         f"Expected {len(meta_stack)} free kissing loops from the blueprint " +
         f"but received {len(kl_meta)} metadata entries.")
+    
+    return kl_id,meta_stack
+
+
+def kl_mutator(
+    clean_struc: str,
+    init_struc: str,
+    seq: str,
+    init_seq: str,
+    mask: list[str],
+    ps: int,
+) -> tuple[str, str]:
+    """Try kissing-loop sequence replacements from the loaded KL library.
+
+    Kissing-loop regions are identified from bracket/metadata spans and
+    candidate loops are rejected when adjacent duplex energies exceed
+    ``KL_OFF``. Uses module-level loop data, metadata, fold cache, and random
+    state; returns the selected sequence and its ViennaRNA fold.
+
+    Args:
+        clean_struc: Target structure for penalty evaluation.
+        init_struc: Original structure locating KL spans.
+        seq: Sequence whose KL segments are being replaced.
+        init_seq: Original sequence (retained for the handler interface).
+        mask: Mutation mask (retained for the handler interface).
+        ps: Current penalty score (retained for the handler interface).
+    Returns:
+        Candidate sequence and its predicted structure.
+    """
+    kl_id,meta_stack = kl_finder(init_struc,seq,kl_meta)
+    string_list = list(seq)
     meta_kls = dict(zip(kl_meta,meta_stack))
     ps = 1
     di = 1
@@ -796,6 +803,7 @@ def revolver(
                  kls.append(line_list)
 
     name,init_seq,init_struc,seq,clean_struc,kl_meta= initlize_structure(file)
+    kl_finder(init_struc,seq,kl_meta)
     print("Setup done")
     bp_map = map_structure(clean_struc) 
     #print(init_seq)
