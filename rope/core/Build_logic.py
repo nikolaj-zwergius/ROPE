@@ -1,3 +1,4 @@
+from platform import python_build
 from io import TextIOWrapper
 from numpy import ndarray, floating
 from rope.utils.dim3_utils import umeyama
@@ -5,7 +6,7 @@ from motiflib import Motif3D, segmented_motif3D, inv_segmented_motif3D, MotifCac
 from rope.definitions.nucleotide import nucleotide_library
 from rnaio import generate_np_pattern, trace_backbone, map_structure
 from rope.core.module_mapper import module_mapper
-from rope.io.pdb_io import output_pdb, output_ligand_pdb, get_remarks
+from rope.io.pdb_io import output_pdb, output_ligand_pdb, get_remarks, output_protein_pdb
 
 from rope.model.records import BuildState
 
@@ -38,17 +39,47 @@ def ligand_addition(
     ligand_stack.append((aligned_lines,mod.ligand_lines[0]))
     return ligand_stack
 
+def protein_addition(
+    alignment_variable: tuple[floating, ndarray, ndarray],
+    mod: Motif3D|segmented_motif3D,
+    protein_stack: list[tuple[list[ndarray], list[str]]],
+) -> list[tuple[ndarray, list[str]]]:
+    c,R,t = alignment_variable
+    aligned_lines = []
+    for i in range(len(mod.protein_lines)):    
+        aligned_lines.append(mod.protein_coord[i].dot(c*R)+t)
+    protein_stack.append((aligned_lines,mod.protein_lines))
+    return protein_stack
+
 def ligand_printer(
     f: TextIOWrapper,
     ligand_stack: list[tuple[ndarray, list[str]]],
-    atom_count: int,
+    build_state: BuildState,
     seq: str,
 ) -> None:
     ligand_index = len(seq)+(100-len(seq)%100)
     for ligand in ligand_stack:
         for index in range(len(ligand[0])):
-            f.write(output_ligand_pdb(ligand[1][index],ligand[0][index],ligand_index,atom_count))
+            f.write(output_ligand_pdb(ligand[1][index],ligand[0][index],ligand_index,build_state))
         ligand_index +=1
+    return
+
+def protein_printer(
+    f: TextIOWrapper,
+    protein_stack: list[tuple[ndarray, list[str]]],
+    build_state: BuildState,
+    seq: str,
+) -> None:
+    
+    chain_index = 66
+    for ligand in protein_stack:
+        line_index = 1
+        for index in range(len(ligand[1])):
+            for line_index in range(len(ligand[0][index])):
+                line = ligand[1][index][line_index]
+                coord = ligand[0][index][line_index]
+                f.write(output_protein_pdb(line,coord,index,build_state,chr(chain_index)))
+        chain_index += 1
     return
 
 def length_test(
@@ -150,6 +181,7 @@ def RNAbuild(
     mod:Motif3D|segmented_motif3D|inv_segmented_motif3D    
     Helix = cache.get_motif("H2",ligands)
     ligand_stack = []
+    protein_stack = []
     segment_stack={}
     with open(output, "w") as f:
         buildstate = BuildState(
@@ -214,7 +246,10 @@ def RNAbuild(
                     build_non_seq_module(buildstate,mod,(c,R,t))
                 if mod.ligand:
                     ligand_stack =ligand_addition((c,R,t),mod,ligand_stack)
+                if mod.protein:
+                    protein_stack = protein_addition((c,R,t),mod,protein_stack)
             #try:print(mod)
             #except UnboundLocalError:pass
 
-        ligand_printer(f,ligand_stack,buildstate.atom_count,seq)
+        ligand_printer(f,ligand_stack,buildstate,seq)
+        protein_printer(f,protein_stack,buildstate,seq)
