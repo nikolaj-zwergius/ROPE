@@ -49,7 +49,29 @@ def mutate(mutation_rate: tuple[int, int, int, int]) -> str:
     new_base = random.choices(["A","C","G","U"],weights=mutation_rate)
     return new_base[0]
 
-def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
+def load_bp_file(file):
+
+    with open(file, "r") as f:
+        name = f.readline().rstrip().lstrip(">")
+        second_line = f.readline().rstrip()
+        if second_line.startswith("@"):
+            kl_meta = second_line.lstrip("@")
+        else:
+            kl_meta = ""
+        pattern= generate_np_pattern(file)
+
+    return name,kl_meta,pattern
+
+def load_db_file(file):
+    with open(file,"r") as f:
+        name = f.readline().rstrip().lstrip(">")
+        db = f.readline().strip()
+        seq = f.readline().strip()
+
+    return name, db, seq
+
+
+def initlize_structure(file: str,db_file:bool=False) -> tuple[str, str, str, str, str, str]:
     """Read blueprint metadata and create a compatible randomized RNA sequence.
 
     Paired bases are chosen together where possible, using the repository's
@@ -64,15 +86,13 @@ def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
         Name, initial sequence, initial structure, randomized sequence,
         cleaned structure, and KL metadata, as strings.
     """
-    with open(file, "r") as f:
-        name = f.readline().rstrip().lstrip(">")
-        second_line = f.readline().rstrip()
-        if second_line.startswith("@"):
-            kl_meta = second_line.lstrip("@")
-        else:
-            kl_meta = ""
-        pattern= generate_np_pattern(file)
-    init_seq,init_struc,_,_ = trace_backbone(pattern,header=(name,kl_meta))
+    
+    if not db_file:
+        name,kl_meta,pattern = load_bp_file(file)    
+        init_seq,init_struc,_,_ = trace_backbone(pattern,header=(name,kl_meta))
+    else:
+        name,init_struc,init_seq = load_db_file(file)
+        kl_meta = ""
     stack = []
     stack1 = []
     seq = ""
@@ -761,7 +781,7 @@ def kl_mutator(
 
 def revolver(
     file: str, kl_handler: KLHandler = kl_mutator
-) -> tuple[str, str, float, str, float, str, str]:
+,db_file:bool = False) -> tuple[str, str, float, str, float, str, str]:
     """Design a sequence for the blueprint and report folding/quality metrics.
 
     Initializes module-level caches and tuning state, then runs sequence
@@ -805,7 +825,7 @@ def revolver(
              if float(line_list[0]) >= KL_MAX and float(line_list[0]) <= KL_MIN:
                  kls.append(line_list)
 
-    name,init_seq,init_struc,seq,clean_struc,kl_meta= initlize_structure(file)
+    name,init_seq,init_struc,seq,clean_struc,kl_meta= initlize_structure(file,db_file)
     kl_finder(init_struc,seq,kl_meta)
     print("Setup done")
     bp_map = map_structure(clean_struc) 
