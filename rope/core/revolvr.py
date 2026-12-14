@@ -66,7 +66,11 @@ def initlize_structure(file: str) -> tuple[str, str, str, str, str, str]:
     """
     with open(file, "r") as f:
         name = f.readline().rstrip().lstrip(">")
-        kl_meta = f.readline().rstrip().lstrip("@")
+        second_line = f.readline().rstrip()
+        if second_line.startswith("@"):
+            kl_meta = second_line.lstrip("@")
+        else:
+            kl_meta = ""
         pattern= generate_np_pattern(file)
     init_seq,init_struc,_,_ = trace_backbone(pattern,header=(name,kl_meta))
     stack = []
@@ -667,7 +671,6 @@ def kl_finder(init_struc: str, seq: str, kl_meta: str) -> tuple[list[tuple[int, 
             kl_start = i
         elif i == kl_start+6:
             kl_found = False
-
     
     if len(kl_meta) != len(meta_stack):
         raise ValueError(
