@@ -70,13 +70,16 @@ def protein_printer(
     build_state: BuildState,
     seq: str,
 ) -> None:
-    
+    current_chain = None
     chain_index = 66
     for ligand in protein_stack:
         line_index = 1
         for index in range(len(ligand[1])):
             for line_index in range(len(ligand[0][index])):
                 line = ligand[1][index][line_index]
+                if line[21] != current_chain:
+                    chain_index += 1
+                    current_chain = line[21]
                 coord = ligand[0][index][line_index]
                 f.write(output_protein_pdb(line,coord,index,build_state,chr(chain_index)))
         chain_index += 1
