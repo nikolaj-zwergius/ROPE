@@ -12,8 +12,9 @@ from rope.utils.kl_sample_gen import load_compatibility_file, generate_kl_sample
 from rope.definitions.rope_def import kl_meta_list
 import RNA
 import random
-from itertools import product
+from itertools import permutations
 from copy import deepcopy
+from rope.model.klsite import KLsite
 
 
 
@@ -61,6 +62,42 @@ def kl_check_bypass(
 ) -> tuple[str, str]:
     return seq, RNA.fold(seq)[0]
 
+
+def find_meta_kl(traces,meta_string) -> list[KLsite]:
+    meta_index = 0
+    kl_sites = []
+    for trace_id, trace in enumerate(traces):
+        for id, ch in enumerate(trace):
+            if trace[id:id+6] != "@@@@@@":
+                continue
+            
+            meta_id:str = meta_string[meta_index]
+            if meta_id.isalpha():
+                side = 0
+                site_id = int(kl_meta_list[meta_id])
+            else:
+                side = 1
+                site_id = int(meta_id)
+
+            meta_index += 1
+            kl_sites.append(KLsite(id,side,site_id,trace_id,"180"))
+    return kl_sites
+
+def find_normal_kl(traces) -> list[KLsite]:
+    start_id = 10
+    kl_sites:list[KLsite] = []
+    kl_stack = []
+    for trace_id, trace in enumerate(traces):
+        for id, ch in enumerate(trace):
+            if trace[id:id+6] == "[[[[[[":
+                kl_sites.append(KLsite(id,0,start_id,trace_id,"180"))
+                kl_stack.append(start_id)
+                start_id += 1
+            elif trace[id:id+6] == "]]]]]]":
+                kl_sites.append(KLsite(id,1,kl_stack.pop(),trace_id,"180"))
+    return kl_sites
+
+
 def multimer_revolver(
     temp_files: list[str], kl_handler: KLHandler = kl_check_bypass
 ) -> tuple[list[str], list[str], list[float], list[float], list[float], list[str], list[str]]:
@@ -69,6 +106,8 @@ def multimer_revolver(
     Returns parallel per-blueprint lists of sequences, structures, energies,
     frequencies, ensemble diversities, problem masks, and initial sequences.
     """
+
+
     meta_kl_pattern = []
     
     
@@ -81,68 +120,28 @@ def multimer_revolver(
         meta_kl_pattern.append(head)
         traces.append(trace_backbone(pattern,header=head)[1])
     pure_trace = deepcopy(traces)
-    meta_index = 0
-    kl_chr = 65
-    kl = False
-    stack = []
-   
-    kls_in_trace = []
-    for j, trace in enumerate(traces):
-        trace_list = list(trace)
-        kl_id = []
-        kl_stack = []
-        meta_id = []
-        metastart = 0
-        for i, char in enumerate(trace_list):
-            if char == "@":
-                trace_list[i] = str(meta_index)
-                kl = True
-                metastart = i
-            if char != "@" and kl:
-                kl =  False
-                meta_index += 1
-                meta_id.append((metastart,i-1))
-            elif trace[i:i+9] == "..[[[[[[.":
-                trace_list[i+2:i+8] = [chr(kl_chr)]*6
-                stack.append(chr(kl_chr))
-                kl_chr += 1
-                kl_stack.append((i+2,i+8))
-            elif trace[i:i+9] == "..]]]]]].":
-                char = stack.pop()
-                trace_list[i+2:i+8] = [char]*6
-                kl_id.append((kl_stack.pop(),(i+2,i+8)))
-        kls_in_trace.append((kl_id,meta_id))
-        traces[j] = "".join(trace_list)
+
+    meta_string = "".join(meta_kl_pattern)
+
+    kl_sites = find_meta_kl(traces,meta_string)
+    kl_sites.extend(find_normal_kl(traces))
+
+    seen_id = []
+    for site in kl_sites:
+        if site.id not in seen_id:
+            seen_id.append(site.id)
 
 
-    meta_kl_number = 0
-    kl_index = 0
-    for i in kls_in_trace:
-        kl_index += len(i[0])
-        meta_kl_number += len(i[1])
-    kl_number = meta_kl_number//2 + kl_index
-    sample_match = []*len(traces)
+    kl_number = len(seen_id)
     compat,kl_lookup = load_compatibility_file()
     sample = generate_kl_sample(kl_number,compat)
-
-    
-    
-    sample = generate_kl_sample(kl_number,compat)
-    res = [ele for ele in product(sample, repeat = kl_number)]
-
-    need_remove = []
-    for i, ele in enumerate(res):
-        if len(set(ele)) != len(ele):
-            need_remove.append(i)
-    for i in need_remove[::-1]:
-        res.pop(i)
 
 
     init_results = []
     for j, file in enumerate(temp_files):        
-        init_results.append(revolver(file, kl_handler=kl_handler)) ## seq, struc,mfe,feq,min_ed,problem,init_seq
+        init_results.append(revolver(file, kl_handler=kl_handler,kl_check_skip=True)) ## seq, struc,mfe,feq,min_ed,problem,init_seq
 
-    meta_string = "".join(meta_kl_pattern)
+
 
 
     seq = []
@@ -152,54 +151,60 @@ def multimer_revolver(
     
     best_score = float("inf")
     best_seqs = []
-    
 
 
-    for i in range(len(res)):
-        meta_used = 0
-        kl_used = 0
-        meta_dict = {}
-        normal_dict = {}
+    permutations = set()
+    target_perm = 100
+    while len(permutations) < target_perm:
+        permutations.add(tuple(random.sample(sample, k=len(sample))))
+    total_eval = 0
+    early = [0,0,0,0]
+    for candidate in permutations:
+      
         test_seqs = []
         test_eds = []
         test_feq =[]
+        assignments = {}
+        
+        slot = 0
+        for site in kl_sites:
+            if (site.id,site.side) in assignments:
+                continue
+            elem = candidate[slot]
+            if site.side == 0:
+                partner = 1
+            else:
+                partner = 0
+            assignments[(site.id,site.side)] = list(kl_lookup[elem][0][3:9])
+            assignments[(site.id,partner)] = list(kl_lookup[elem][1][3:9])
+            slot += 1
+
+
+        for site in kl_sites:
+            seq[site.trace_id][site.start:site.start+6] = assignments[(site.id,site.side)]
+
+        score = 0
         for j, trace in enumerate(traces):
-            trace_list = list(trace)
+            total_eval += 1
             seq_list = seq[j]
-            for index in range(len(trace_list)):
-                
-                if "".join(trace_list[index:index+6]).isalpha():
-                    if trace_list[index] in normal_dict:
-                        seq_list[index:index+6] = list(kl_lookup[normal_dict[trace_list[index]]][1][3:9])
-                        
-                    else:
-                        used_kl =  res[i][meta_kl_number//2+kl_used]
-                        normal_dict[trace_list[index]] = used_kl
-                        seq_list[index:index+6] = list(kl_lookup[used_kl][0][3:9])
-                       
-                
-                elif "".join(trace_list[index:index+6]).isnumeric():
-                    meta_index_number = int(trace_list[index])
-                    meta_identity = meta_string[meta_index_number]
-                    if meta_identity in meta_dict:
-                        seq_list[index:index+6] = list(kl_lookup[meta_dict[meta_identity]][1][3:9])
-                        
-                    else:
-                        meta_dict[kl_meta_list[meta_identity]] = res[i][meta_used]
-                        seq_list[index:index+6] = list(kl_lookup[res[i][meta_used]][0][3:9])
-                        
-                        meta_used += 1
             test_seqs.append("".join(seq_list))
-            mfe,ed,feq = compute_ED("".join(seq_list))
+            mfe,feq,ed = compute_ED("".join(seq_list))
             test_eds.append(ed)
             test_feq.append(feq)
-        score = 0
-        for j in range(len(test_seqs)):
-            score += 1/test_feq[j]*test_eds[j]
+
+            score = 1/float(feq)*float(ed)  
+            if score >= best_score:
+                early[j] += 1
+                break
+
+
         if score < best_score:
             best_score = score
-            best_seqs = deepcopy(test_seqs)
+            best_seqs = test_seqs.copy()
 
+    print(f"Permutaions: {target_perm}")
+    print(f"Evaluations: {total_eval}")
+    print(f"Early terminations: {early}")
 
             
 
@@ -230,8 +235,6 @@ def multimer_revolver(
         multimer_ed.append(ed)
         multimer_problem.append(problem)
         multimer_init_seq.append(result[-1])
-
-    
 
 
     return multimer_seq, multimer_struc, multimer_mfe, multimer_feq, multimer_ed, multimer_problem, multimer_init_seq

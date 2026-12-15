@@ -29,20 +29,6 @@ def compute_ED(seq: str) -> tuple[float, str, float]:
 
     # compute partition function
     (pp, pf) = fc.pf()
-
-    # compute centroid structure
-    (centroid_struct, dist) = fc.centroid()
-
-    # compute free energy of centroid structure
-    centroid_en = fc.eval_structure(centroid_struct)
-
-    # compute MEA structure
-    (MEA_struct, MEA) = fc.MEA()
-
-    # compute free energy of MEA structure
-    MEA_en = fc.eval_structure(MEA_struct)
-
-    # #print everything like RNAfold -p --MEA
     return mfe, fc.pr_structure(mfe_struct), fc.mean_bp_distance()
 
 def mutate(mutation_rate: tuple[int, int, int, int]) -> str:
@@ -639,7 +625,9 @@ def GC_optimize(
     runs = 0
     same = 0
     ps = float("inf")
-    
+    print(gc_ratio_calculator(init_seq))
+    if gc_ratio_calculator(init_seq) > 52.1:
+        return seq,struc,mask,ps
     while set(mask) != {"-"}  or gc_ratio_calculator(seq)>55.1 or ps>0:
         
         mask,ps = mutation_matrix_ps(clean_struc,seq,FAV_RAD_LEVEL,init_seq)
@@ -691,7 +679,7 @@ def kl_finder(init_struc: str, seq: str, kl_meta: str) -> tuple[list[tuple[int, 
             kl_start = i
         elif i == kl_start+6:
             kl_found = False
-    
+    print(kl_meta,meta_stack)
     if len(kl_meta) != len(meta_stack):
         raise ValueError(
         f"Expected {len(meta_stack)} free kissing loops from the blueprint " +
@@ -780,7 +768,7 @@ def kl_mutator(
     return seq, RNA.fold(seq)[0]
 
 def revolver(
-    file: str, kl_handler: KLHandler = kl_mutator
+    file: str, kl_handler: KLHandler = kl_mutator, kl_check_skip = False
 ,db_file:bool = False) -> tuple[str, str, float, str, float, str, str]:
     """Design a sequence for the blueprint and report folding/quality metrics.
 
@@ -826,7 +814,8 @@ def revolver(
                  kls.append(line_list)
 
     name,init_seq,init_struc,seq,clean_struc,kl_meta= initlize_structure(file,db_file)
-    kl_finder(init_struc,seq,kl_meta)
+    if not kl_check_skip:
+        kl_finder(init_struc,seq,kl_meta)
     print("Setup done")
     bp_map = map_structure(clean_struc) 
     #print(init_seq)
