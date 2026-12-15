@@ -83,17 +83,17 @@ def find_meta_kl(traces,meta_string) -> list[KLsite]:
             kl_sites.append(KLsite(id,side,site_id,trace_id,"180"))
     return kl_sites
 
-def find_normal_kl(traces) -> list[KLsite]:
+def find_normal_kl(traces,seq) -> list[KLsite]:
     start_id = 10
     kl_sites:list[KLsite] = []
     kl_stack = []
     for trace_id, trace in enumerate(traces):
         for id, ch in enumerate(trace):
-            if trace[id:id+6] == "[[[[[[":
+            if trace[id:id+6] == "[[[[[[" and set(seq[trace_id][id:id+6]) == {"N"}:
                 kl_sites.append(KLsite(id,0,start_id,trace_id,"180"))
                 kl_stack.append(start_id)
                 start_id += 1
-            elif trace[id:id+6] == "]]]]]]":
+            elif trace[id:id+6] == "]]]]]]" and set(seq[trace_id][id:id+6]) == {"N"}:
                 kl_sites.append(KLsite(id,1,kl_stack.pop(),trace_id,"180"))
     return kl_sites
 
@@ -113,18 +113,20 @@ def multimer_revolver(
     
     patterns = []
     traces = []
+    init_seqs = []
     for temp_file in temp_files:
         pattern = generate_np_pattern(temp_file)
         patterns.append(pattern)
         head = parse_header(temp_file)[1]
         meta_kl_pattern.append(head)
         traces.append(trace_backbone(pattern,header=head)[1])
+        init_seqs.append(trace_backbone(pattern,header=head))
     pure_trace = deepcopy(traces)
 
     meta_string = "".join(meta_kl_pattern)
 
     kl_sites = find_meta_kl(traces,meta_string)
-    kl_sites.extend(find_normal_kl(traces))
+    kl_sites.extend(find_normal_kl(traces,init_seqs))
 
     seen_id = []
     for site in kl_sites:
