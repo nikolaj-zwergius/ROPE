@@ -197,10 +197,10 @@ def multimer_revolver(
                 early[j] += 1
                 break
 
-
         if score < best_score:
             best_score = score
             best_seqs = test_seqs.copy()
+
 
     print(f"Permutaions: {target_perm}")
     print(f"Evaluations: {total_eval}")
