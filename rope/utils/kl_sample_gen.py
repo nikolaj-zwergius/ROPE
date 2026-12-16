@@ -28,8 +28,9 @@ def make_kl_list(
     comp = set()
     for i in range(len(kls)):
         if kls[i][1] not in test and kls[i][1] not in comp:
-            test.add(kls[i][1])
-            comp.add(kls[i][2])
+            if RNA.fold("GCGCA"+kls[i][1]+"GCGC")[0] != "((((.((...)).))))" and RNA.fold("GCGCA"+kls[i][2]+"GCGC")[0] != "((((.((...)).))))":
+                test.add(kls[i][1])
+                comp.add(kls[i][2])
 
     single_kl = []
 
