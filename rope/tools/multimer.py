@@ -157,6 +157,8 @@ def multimer_revolver(
     max_permutaions = factorial(kl_number)
     permutations = set()
     target_perm = min(100,max_permutaions)
+  
+
     while len(permutations) < target_perm and kl_number>0:
         permutations.add(tuple(random.sample(sample, k=len(sample))))
     total_eval = 0
@@ -203,6 +205,9 @@ def multimer_revolver(
             best_score = score
             best_seqs = test_seqs.copy()
 
+    if kl_number == 0:
+        for i, trace in enumerate(traces):
+            best_seqs.append(seq[i])
 
     print(f"Permutaions: {target_perm}")
     print(f"Evaluations: {total_eval}")
