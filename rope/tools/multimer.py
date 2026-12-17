@@ -15,7 +15,7 @@ import random
 from itertools import permutations
 from copy import deepcopy
 from rope.model.klsite import KLsite
-
+from math import factorial
 
 
 
@@ -154,10 +154,10 @@ def multimer_revolver(
     best_score = float("inf")
     best_seqs = []
 
-
+    max_permutaions = factorial(kl_number)
     permutations = set()
-    target_perm = 100
-    while len(permutations) < target_perm:
+    target_perm = min(100,max_permutaions)
+    while len(permutations) < target_perm and kl_number>0:
         permutations.add(tuple(random.sample(sample, k=len(sample))))
     total_eval = 0
     early = [0,0,0,0]
